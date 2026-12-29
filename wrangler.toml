@@ -1,3 +1,8 @@
 name = "yositha-art"
 pages_build_output_dir = "dist"
 compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yositha-art-db"
+database_id = "000cbc52-1fea-4237-9b06-58ca8eb44976"

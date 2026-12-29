@@ -1172,7 +1172,7 @@ footer p{font-size:.82rem}
         <input type="file" id="file-input" accept="image/*" multiple onchange="handleFiles(this.files)"/>
         <div class="dz-icon" id="dz-icon">🖼️</div>
         <div class="dz-title">Drop your sketch image here</div>
-        <div class="dz-sub">or <strong>click to browse</strong> &middot; JPG, PNG, WEBP, GIF, SVG &middot; multiple files OK</div>
+        <div class="dz-sub">or <strong>click to browse</strong> &middot; uploads to Google Drive &middot; JPG, PNG, WEBP, GIF, SVG</div>
         <div class="dz-formats" id="dz-formats">
           <span class="dz-fmt">JPG</span><span class="dz-fmt">PNG</span>
           <span class="dz-fmt">WEBP</span><span class="dz-fmt">GIF</span><span class="dz-fmt">SVG</span>
@@ -1181,6 +1181,22 @@ footer p{font-size:.82rem}
 
       <!-- PREVIEW THUMBNAILS -->
       <div class="preview-strip" id="preview-strip" style="display:none"></div>
+
+      <!-- OR GOOGLE DRIVE LINK -->
+      <div style="display:flex;align-items:center;gap:12px;margin:16px 0 4px">
+        <div style="flex:1;height:2px;background:#EEE8DF"></div>
+        <span style="font-size:.7rem;font-weight:900;color:#94A3B8;text-transform:uppercase;letter-spacing:.08em">or use a Google Drive link</span>
+        <div style="flex:1;height:2px;background:#EEE8DF"></div>
+      </div>
+      <div class="uf-group">
+        <label>
+          <span style="color:#4D96FF;font-size:.95rem">🔗</span>
+          Google Drive Share Link <span style="color:#94A3B8;font-weight:400;font-size:.72rem">(optional if you dropped a file)</span>
+        </label>
+        <input type="text" id="uf-drive"
+          placeholder="https://drive.google.com/file/d/FILE_ID/view?usp=sharing"/>
+        <span style="font-size:.7rem;color:#94A3B8;margin-top:2px">Upload the image to Google Drive, share it as “Anyone with the link”, then paste the link here</span>
+      </div>
 
       <!-- PROGRESS BAR -->
       <div class="upload-progress" id="upload-progress">
@@ -1340,22 +1356,25 @@ function openLightbox(card){
   const imgEl=card.querySelector('.sk-img');
   const lbImg=document.getElementById('lb-img');
   const realImg=imgEl.querySelector('img');
+  const driveId=card.dataset.driveFileId;
   lbImg.innerHTML='';
-  if(realImg){
+  if(realImg||driveId){
     lbImg.style.background='#F3F4F6';
     const im=document.createElement('img');
-    im.src=realImg.src;
+    im.src=driveId?driveImageUrl(driveId,'w2400'):realImg.src;
     im.style.cssText='width:100%;height:100%;object-fit:contain;display:block;border-radius:0';
     lbImg.appendChild(im);
   } else {
     lbImg.style.background=imgEl.style.background;
-    lbImg.textContent=imgEl.textContent.trim();
+    const emojiEl=imgEl.querySelector('span')||imgEl;
+    lbImg.textContent=emojiEl.textContent.trim();
   }
   document.getElementById('lb-title').textContent=card.dataset.title;
   document.getElementById('lb-desc').textContent=card.dataset.desc;
-  document.getElementById('lb-date').textContent='📅 '+card.dataset.date;
+  document.getElementById('lb-date').textContent='📅 '+(card.dataset.date||'');
+  const tags=(card.dataset.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
   document.getElementById('lb-tags').innerHTML=
-    card.dataset.tags.split(',').map(t=>`<span class="lb-tag">${t.trim()}</span>`).join('');
+    tags.map(t=>`<span class="lb-tag">${escHtml(t)}</span>`).join('');
   document.getElementById('lightbox').classList.add('open');
 }
 function closeLightbox(e){if(e.target===e.currentTarget)document.getElementById('lightbox').classList.remove('open')}
@@ -1403,7 +1422,7 @@ function resetUploadForm(){
   document.getElementById('dz-icon').textContent='🖼️';
   document.getElementById('tag-input-wrap').querySelectorAll('.tag-pill').forEach(p=>p.remove());
   document.getElementById('tag-input').value='';
-  ['uf-title','uf-desc'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  ['uf-title','uf-desc','uf-drive'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   const cat=document.getElementById('uf-cat'); if(cat) cat.value='';
   const med=document.getElementById('uf-medium'); if(med) med.value='Pencil';
 }
@@ -1484,58 +1503,73 @@ function quickTag(val){
   }
 }
 
-function submitUpload(){
-  const title=document.getElementById('uf-title').value.trim();
-  const cat=document.getElementById('uf-cat').value;
-  if(!title){showToast('⚠️ Please add a title');document.getElementById('uf-title').focus();return;}
-  if(!cat){showToast('⚠️ Please pick a category');document.getElementById('uf-cat').focus();return;}
-  if(!pendingFiles.length){showToast('⚠️ No image selected');return;}
-  const btn=document.getElementById('um-submit');
-  btn.disabled=true; btn.textContent='⏳ Adding...';
-  const prog=document.getElementById('upload-progress');
+function setUploadProgress(pct,label){
   const fill=document.getElementById('up-fill');
   const lbl=document.getElementById('up-label');
-  prog.classList.add('show'); fill.style.width='0%';
-  let pct=0;
-  const iv=setInterval(()=>{
-    pct+=Math.random()*25; if(pct>=100) pct=100;
-    fill.style.width=pct+'%';
-    lbl.textContent=pct<100?'Uploading... '+Math.floor(pct)+'%':'Done! ✅';
-    if(pct>=100){
-      clearInterval(iv);
-      setTimeout(()=>{
-        let done=0;
-        pendingFiles.forEach((file,i)=>{
-          ensureDataUrl(file,dataUrl=>{
-            addSketchToGallery({
-              title:pendingFiles.length>1?title+' '+(i+1):title,
-              cat,
-              medium:document.getElementById('uf-medium').value,
-              date:document.getElementById('uf-date').value||new Date().toISOString().slice(0,10),
-              desc:document.getElementById('uf-desc').value.trim()||'One of my latest sketches.',
-              tags:[...uploadTags,document.getElementById('uf-medium').value].join(','),
-              dataUrl,
-            });
-            done++;
-            if(done===pendingFiles.length){
-              saveToStorage(); updateUploadCount();
-              closeUpload();
-              showToast('🎨 '+done+' sketch'+(done>1?'es':'')+' added to gallery!');
-              document.querySelector('#gallery')?.scrollIntoView({behavior:'smooth'});
-              btn.disabled=false; btn.textContent='🚀 Add to Gallery';
-            }
-          });
-        });
-      },500);
-    }
-  },80);
+  if(fill) fill.style.width=pct+'%';
+  if(lbl) lbl.textContent=label;
 }
 
-function ensureDataUrl(file,cb){
-  if(file._dataUrl){cb(file._dataUrl);return;}
-  const r=new FileReader();
-  r.onload=e=>cb(e.target.result);
-  r.readAsDataURL(file);
+async function submitUpload(){
+  const title=document.getElementById('uf-title').value.trim();
+  const cat=document.getElementById('uf-cat').value;
+  const driveLink=(document.getElementById('uf-drive')?.value||'').trim();
+  if(!title){showToast('⚠️ Please add a title');document.getElementById('uf-title').focus();return;}
+  if(!cat){showToast('⚠️ Please pick a category');document.getElementById('uf-cat').focus();return;}
+  if(!pendingFiles.length&&!driveLink){showToast('⚠️ Upload an image or paste a Google Drive link');return;}
+  const btn=document.getElementById('um-submit');
+  btn.disabled=true; btn.textContent='⏳ Publishing...';
+  const prog=document.getElementById('upload-progress');
+  prog.classList.add('show');
+  setUploadProgress(8,'Preparing...');
+  const medium=document.getElementById('uf-medium').value;
+  const date=document.getElementById('uf-date').value||new Date().toISOString().slice(0,10);
+  const desc=document.getElementById('uf-desc').value.trim()||'One of my latest sketches.';
+  const tags=[...uploadTags,medium].filter(Boolean).join(',');
+  try{
+    const added=[];
+    if(pendingFiles.length){
+      for(let i=0;i<pendingFiles.length;i++){
+        const file=pendingFiles[i];
+        const t=pendingFiles.length>1?title+' '+(i+1):title;
+        setUploadProgress(15+Math.round(65*(i/pendingFiles.length)),'Uploading to Google Drive... '+(i+1)+'/'+pendingFiles.length);
+        const fd=new FormData();
+        fd.append('title',t);
+        fd.append('description',desc);
+        fd.append('category',cat);
+        fd.append('medium',medium);
+        fd.append('date',date);
+        fd.append('tags',tags);
+        fd.append('file',file,file.name||'sketch');
+        const res=await fetch('/api/sketches',{method:'POST',body:fd});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok) throw new Error(data.error||('Upload failed ('+res.status+')'));
+        added.push(data.sketch);
+      }
+    } else {
+      setUploadProgress(60,'Saving to gallery...');
+      const res=await fetch('/api/sketches',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({title,description:desc,category:cat,medium,date,tags,driveUrl:driveLink}),
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(data.error||('Save failed ('+res.status+')'));
+      added.push(data.sketch);
+    }
+    setUploadProgress(100,'Done! ✅');
+    [...added].reverse().forEach(sk=>addSketchToGallery(sk));
+    updateUploadCount();
+    closeUpload();
+    showToast('🎨 '+added.length+' sketch'+(added.length>1?'es':'')+' added to gallery!');
+    document.querySelector('#gallery')?.scrollIntoView({behavior:'smooth'});
+    btn.disabled=false; btn.textContent='🚀 Add to Gallery';
+    resetUploadForm();
+  }catch(err){
+    prog.classList.remove('show');
+    btn.disabled=false; btn.textContent='🚀 Add to Gallery';
+    showToast('❌ '+(err.message||'Could not publish sketch'));
+  }
 }
 
 const CAT_COLORS={
@@ -1548,71 +1582,97 @@ const CAT_COLORS={
   other:'linear-gradient(135deg,#F8F9FA,#EEE8DF)',
 };
 
-function addSketchToGallery(sk){
+/* ── Google Drive + D1 helpers ── */
+function driveImageUrl(fileId,size){
+  return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(fileId)+'&sz='+(size||'w1600');
+}
+function escHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtSketchDate(d){
+  if(!d) return '';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(d)){
+    const dt=new Date(d+'T12:00:00');
+    if(!isNaN(dt)) return dt.toLocaleDateString('en-US',{month:'short',year:'numeric'});
+  }
+  return d;
+}
+
+function addSketchToGallery(sk,prepend){
   const grid=document.getElementById('sketch-grid');
   const card=document.createElement('div');
-  card.className='sketch-card';
-  card.dataset.cat=sk.cat;
-  card.dataset.title=sk.title;
-  card.dataset.desc=sk.desc;
-  card.dataset.tags=sk.tags;
-  card.dataset.date=sk.date;
+  const cat=sk.category||sk.cat||'other';
+  const title=sk.title||'Untitled';
+  const desc=sk.description!=null?sk.description:(sk.desc||'');
+  const date=sk.date||'';
+  const tags=Array.isArray(sk.tags)?sk.tags.join(','):(sk.tags||'');
+  const driveId=sk.driveFileId||sk.drive_file_id||'';
+  const emoji=sk.emoji||'🎨';
+  const featured=sk.featured||'';
+  const likes=sk.likes!=null?sk.likes:0;
+  const sizeClass=sk.sizeClass||'';
+  card.className='sketch-card'+(sizeClass?' '+sizeClass:'');
+  card.dataset.cat=cat;
+  card.dataset.title=title;
+  card.dataset.desc=desc;
+  card.dataset.tags=tags;
+  card.dataset.date=date;
   card.dataset.uploaded='true';
-  const fmtDate=sk.date?new Date(sk.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}):'';
+  if(sk.id!=null) card.dataset.id=sk.id;
+  if(driveId) card.dataset.driveFileId=driveId;
+  const bg=CAT_COLORS[cat]||CAT_COLORS.other;
+  const imgUrl=driveId?driveImageUrl(driveId):(sk.dataUrl||'');
+  const displayDate=fmtSketchDate(date);
   card.innerHTML=
-    '<div class="sk-featured" style="background:linear-gradient(135deg,#A855F7,#4D96FF)">🆕 New</div>'+
-    '<div class="sk-img" style="height:100%;position:relative;overflow:hidden;background:'+( CAT_COLORS[sk.cat]||CAT_COLORS.other)+'">'+
-    '<img src="'+sk.dataUrl+'" alt="'+sk.title+'" style="width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0"/>'+
+    (featured?'<div class="sk-featured" style="background:linear-gradient(135deg,#A855F7,#4D96FF)">'+escHtml(featured)+'</div>':'')+
+    '<div class="sk-img" style="height:100%;position:relative;overflow:hidden;background:'+bg+'">'+
+      '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">'+escHtml(emoji)+'</span>'+
+      (imgUrl?'<img src="'+escHtml(imgUrl)+'" alt="'+escHtml(title)+'" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0;z-index:1" onerror="this.style.display=\'none\'"/>':'')+
     '</div>'+
     '<div class="sk-overlay"></div>'+
     '<div class="sk-info">'+
-    '<div class="sk-title">'+sk.title+'</div>'+
-    '<div class="sk-meta"><div class="sk-cat">'+sk.cat+'</div><div class="sk-date">'+fmtDate+'</div><div class="sk-likes">❤️ 0</div></div>'+
+      '<div class="sk-title">'+escHtml(title)+'</div>'+
+      '<div class="sk-meta"><div class="sk-cat">'+escHtml(cat)+'</div><div class="sk-date">'+escHtml(displayDate)+'</div><div class="sk-likes">❤️ '+escHtml(likes)+'</div></div>'+
     '</div>';
   card.onclick=()=>openLightbox(card);
   card.style.opacity='0'; card.style.transform='scale(.85) translateY(20px)';
-  grid.prepend(card);
+  if(prepend===false) grid.appendChild(card); else grid.prepend(card);
   requestAnimationFrame(()=>{
     requestAnimationFrame(()=>{
       card.style.transition='opacity .5s ease,transform .5s ease';
       card.style.opacity='1'; card.style.transform='scale(1) translateY(0)';
     });
   });
-  if(activeFilter!=='all'&&activeFilter!==sk.cat) card.style.display='none';
-}
-
-function saveToStorage(){
-  const cards=[...document.querySelectorAll('.sketch-card[data-uploaded]')].map(c=>({
-    title:c.dataset.title, cat:c.dataset.cat, desc:c.dataset.desc,
-    tags:c.dataset.tags, date:c.dataset.date,
-    dataUrl:c.querySelector('img')?c.querySelector('img').src:'',
-  }));
-  try{localStorage.setItem(STORE_KEY,JSON.stringify(cards));}catch(e){}
-}
-
-function loadFromStorage(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'[]');
-    saved.forEach(sk=>addSketchToGallery(sk));
-    updateUploadCount();
-  }catch(e){}
+  if(activeFilter!=='all'&&activeFilter!==cat) card.style.display='none';
 }
 
 function updateUploadCount(){
-  const count=document.querySelectorAll('.sketch-card[data-uploaded]').length;
+  let extra=0;
+  document.querySelectorAll('.sketch-card').forEach(c=>{
+    const id=Number(c.dataset.id);
+    if(id>8) extra++;
+  });
   const statEl=document.querySelector('.as-num');
-  if(statEl) statEl.textContent=32+count;
+  if(statEl) statEl.textContent=32+extra;
 }
 
-function clearUploads(){
-  if(!confirm('Remove all uploaded sketches?')) return;
-  document.querySelectorAll('.sketch-card[data-uploaded]').forEach(c=>c.remove());
-  localStorage.removeItem(STORE_KEY);
-  updateUploadCount();
-  showToast('🗑 Uploads cleared');
+async function loadFromDatabase(){
+  try{
+    const res=await fetch('/api/sketches',{headers:{Accept:'application/json'}});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    if(!data||!Array.isArray(data.sketches)) throw new Error('Bad response');
+    const grid=document.getElementById('sketch-grid');
+    grid.innerHTML='';
+    data.sketches.forEach(sk=>addSketchToGallery(sk,false));
+    updateUploadCount();
+  }catch(e){
+    // Offline / local file preview: keep the static fallback cards already in the HTML
+    console.warn('Could not load sketches from database:',e.message);
+  }
 }
 
-loadFromStorage();
+loadFromDatabase();
 </script>
 </body>
 </html>

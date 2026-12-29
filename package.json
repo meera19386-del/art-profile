@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "deploy": "node scripts/build.mjs && wrangler pages deploy dist --project-name=yositha-art --branch=main",
-    "preview": "node scripts/build.mjs && wrangler pages dev dist"
+    "preview": "node scripts/build.mjs && wrangler pages dev dist",
+    "db:init": "wrangler d1 execute yositha-art-db --remote --file=db/schema.sql && wrangler d1 execute yositha-art-db --remote --file=db/seed.sql"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
