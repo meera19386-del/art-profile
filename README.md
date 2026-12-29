@@ -9,11 +9,13 @@ art-profile/
 ├── index.html              ← Main portfolio page
 ├── yoshita.jpg             ← Profile photo (add your own photo here)
 ├── sketches/               ← Local sketch assets
-├── functions/api/sketches.js ← Cloudflare Pages Functions API (D1 + Google Drive)
-├── db/schema.sql           ← Cloudflare D1 table schema
-├── db/seed.sql             ← Original gallery metadata
-├── scripts/build.mjs       ← Copies site into dist/ for Cloudflare Pages
-├── wrangler.toml           ← Pages + D1 binding config
+├── functions/api/sketches.js   ← Pages Functions API (D1 metadata + KV uploads)
+├── functions/api/images/[[key]].js ← Serves sketch images from Cloudflare KV
+├── db/schema.sql               ← Cloudflare D1 table schema
+├── db/seed.sql                 ← Original gallery metadata
+├── scripts/build.mjs           ← Copies site into dist/ for Cloudflare Pages
+├── scripts/google-oauth.mjs    ← Optional helper for Google OAuth tokens
+├── wrangler.toml               ← Pages + D1 + KV binding config
 ├── package.json
 └── README.md
 ```
@@ -27,40 +29,19 @@ art-profile/
    ```
    Remove the `<!-- -->` to activate it.
 
-3. **Sketch images live on Google Drive, metadata lives in Cloudflare D1**
+3. **Sketch files are stored in Cloudflare KV, metadata in Cloudflare D1**
    - The gallery loads metadata from `GET /api/sketches` (stored in D1).
-   - Each sketch has a Google Drive file ID; images are shown via `https://drive.google.com/thumbnail?id=FILE_ID&sz=w1600`.
-   - The sketch image must be shared in Google Drive as **“Anyone with the link”**.
+   - Each uploaded sketch has an `image_key`; files are served from the Workers KV namespace `SKETCH_IMAGES` (binding `IMAGES`) via `/api/images/<key>`.
+   - Rows can still optionally store a Google Drive file ID (`drive_file_id`); pasting a public Drive share link works as an alternative.
 
 4. **Upload from the page** — click **➕ Upload New Sketch** in the gallery.
-   - **Drop an image file**: the Function uploads it to Google Drive and saves its metadata in D1.
+   - **Drop an image file**: the Function stores it in Cloudflare KV (`sketches/<uuid>.<ext>`) and saves metadata in D1 (max 25 MB per image).
    - **Or paste a Google Drive share link**: metadata is saved in D1 and the Drive image is linked directly.
    - Fills in: Title, Description, Tags, Date, Category, Medium — saved to D1 (shared across all visitors).
 
-### Google Drive uploads (file drop)
+### Image storage (Cloudflare KV)
 
-**Use OAuth with the Drive owner's Google account** (personal Gmail service accounts have 0 Drive storage quota and fail with “Service Accounts do not have storage quota”):
-
-1. In [Google Cloud Console](https://console.cloud.google.com/) (signed in as the Drive owner):
-   - Enable **Google Drive API**.
-   - APIs & Services → Credentials → **Create Credentials → OAuth client ID** → application type **Desktop app**. Copy the client ID and client secret.
-   - OAuth consent screen: set publishing status to **In production** (or add your own email as a test user; test-mode refresh tokens expire after 7 days).
-2. Run the helper to get a refresh token:
-   ```bash
-   GOOGLE_CLIENT_ID="..." GOOGLE_CLIENT_SECRET="..." node scripts/google-oauth.mjs
-   ```
-   Open the printed URL, sign in as the Drive owner, approve access, copy the refresh token.
-3. Set these secrets on the Pages project (`yositha-art`):
-   ```bash
-   npx wrangler pages secret put GOOGLE_CLIENT_ID --project-name=yositha-art
-   npx wrangler pages secret put GOOGLE_CLIENT_SECRET --project-name=yositha-art
-   npx wrangler pages secret put GOOGLE_REFRESH_TOKEN --project-name=yositha-art
-   ```
-   Redeploy (`npm run deploy`) after changing secrets.
-
-`GOOGLE_DRIVE_FOLDER_ID` must point to a folder in the Drive owner's account. Uploaded files are made readable by anyone with the link automatically.
-
-A service-account setup (`GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`) is also supported in code but requires a Google Workspace shared drive; it does not work with a personal Gmail account. Pasting a public Google Drive share link works without any of this setup.
+Images are stored in the Workers KV namespace `SKETCH_IMAGES`, bound as `IMAGES` in `wrangler.toml`. KV works on the Cloudflare free plan with no credit card (1 GB storage, 100k reads/day, 1k writes/day; max 25 MB per image). KV namespace id: `66405ceed7344ef1868ad5b9ffba8878`.
 
 ### Database (Cloudflare D1)
 
@@ -103,9 +84,9 @@ npm run deploy     # builds dist/ and uploads it with Wrangler
 
 | Piece | Where |
 |---|---|
-| Sketch images | Google Drive (file ID stored in D1 `sketches.drive_file_id`) |
+| Sketch images | Cloudflare Workers KV namespace `SKETCH_IMAGES` (key stored in D1 `sketches.image_key`; optional Google Drive fallback via `drive_file_id`) |
 | Sketch metadata | Cloudflare D1 database `yositha-art-db` |
-| API | Cloudflare Pages Functions — `GET/POST /api/sketches` |
+| API | Cloudflare Pages Functions — `GET/POST /api/sketches`, `GET /api/images/<key>` |
 | Frontend | `index.html` fetches `/api/sketches` on load |
 
 ---

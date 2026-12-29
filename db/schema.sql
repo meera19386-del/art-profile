@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS sketches (
   medium TEXT NOT NULL DEFAULT '',
   tags TEXT NOT NULL DEFAULT '',
   date TEXT NOT NULL DEFAULT '',
+  image_key TEXT,
   drive_file_id TEXT,
   emoji TEXT NOT NULL DEFAULT '🎨',
   featured TEXT NOT NULL DEFAULT '',

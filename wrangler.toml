@@ -6,3 +6,7 @@ compatibility_date = "2025-01-01"
 binding = "DB"
 database_name = "yositha-art-db"
 database_id = "000cbc52-1fea-4237-9b06-58ca8eb44976"
+
+[[kv_namespaces]]
+binding = "IMAGES"
+id = "66405ceed7344ef1868ad5b9ffba8878"
