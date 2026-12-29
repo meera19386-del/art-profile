@@ -39,6 +39,15 @@ art-profile/
    - **Or paste a Google Drive share link**: metadata is saved in D1 and the Drive image is linked directly.
    - Fills in: Title, Description, Tags, Date, Category, Medium — saved to D1 (shared across all visitors).
 
+### Owner-only uploads
+
+Upload buttons are hidden from visitors. To upload, click **🔒 Owner** in the footer and enter the upload key (stored in the Cloudflare Pages secret `UPLOAD_KEY`), or set it with:
+```bash
+npx wrangler pages secret put UPLOAD_KEY --project-name=yositha-art
+npm run deploy
+```
+Owner mode is remembered in that browser's localStorage. The API also rejects uploads without the key (`POST /api/sketches` and `POST /api/owner` require the `x-upload-key` header), so the restriction isn't just visual.
+
 ### Image storage (Cloudflare KV)
 
 Images are stored in the Workers KV namespace `SKETCH_IMAGES`, bound as `IMAGES` in `wrangler.toml`. KV works on the Cloudflare free plan with no credit card (1 GB storage, 100k reads/day, 1k writes/day; max 25 MB per image). KV namespace id: `66405ceed7344ef1868ad5b9ffba8878`.

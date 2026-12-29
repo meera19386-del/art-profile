@@ -11,6 +11,16 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
 }
 
+function safeEqual(a, b) {
+  const enc = new TextEncoder();
+  const ab = enc.encode(String(a));
+  const bb = enc.encode(String(b));
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i];
+  return diff === 0;
+}
+
 function parseDriveId(input) {
   if (!input) return null;
   const s = String(input).trim();
@@ -109,6 +119,18 @@ export async function onRequestGet({ env }) {
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return json({ error: "D1 database is not bound" }, 500);
+
+  // Uploads are owner-only: require the secret key in the x-upload-key header
+  const providedKey = request.headers.get("x-upload-key") || "";
+  if (!env.UPLOAD_KEY) {
+    return json(
+      { error: "Upload access is not configured on the server (set the UPLOAD_KEY secret)." },
+      503
+    );
+  }
+  if (!safeEqual(providedKey, env.UPLOAD_KEY)) {
+    return json({ error: "Unauthorized — owner login is required to upload." }, 401);
+  }
 
   try {
     const contentType = request.headers.get("content-type") || "";
