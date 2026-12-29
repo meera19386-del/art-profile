@@ -1,0 +1,12 @@
+Put Yoshita's sketch image files in this folder.
+
+Supported formats: JPG, PNG, WEBP, GIF, SVG
+
+Then reference them in index.html like this:
+  <img src="sketches/my-sketch.jpg" alt="Sketch name"/>
+
+Name your files clearly, e.g:
+  sakura-dreams.jpg
+  sleeping-fox.png
+  dragon-mountains.jpg
+  grandmas-smile.jpg
