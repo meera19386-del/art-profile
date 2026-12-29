@@ -1172,7 +1172,7 @@ footer p{font-size:.82rem}
         <input type="file" id="file-input" accept="image/*" multiple onchange="handleFiles(this.files)"/>
         <div class="dz-icon" id="dz-icon">🖼️</div>
         <div class="dz-title">Drop your sketch image here</div>
-        <div class="dz-sub">or <strong>click to browse</strong> &middot; uploads to Google Drive &middot; JPG, PNG, WEBP, GIF, SVG</div>
+        <div class="dz-sub">or <strong>click to browse</strong> &middot; uploads to Cloudflare R2 &middot; JPG, PNG, WEBP, GIF, SVG</div>
         <div class="dz-formats" id="dz-formats">
           <span class="dz-fmt">JPG</span><span class="dz-fmt">PNG</span>
           <span class="dz-fmt">WEBP</span><span class="dz-fmt">GIF</span><span class="dz-fmt">SVG</span>
@@ -1357,11 +1357,12 @@ function openLightbox(card){
   const lbImg=document.getElementById('lb-img');
   const realImg=imgEl.querySelector('img');
   const driveId=card.dataset.driveFileId;
+  const imageKey=card.dataset.imageKey;
   lbImg.innerHTML='';
-  if(realImg||driveId){
+  if(realImg||driveId||imageKey){
     lbImg.style.background='#F3F4F6';
     const im=document.createElement('img');
-    im.src=driveId?driveImageUrl(driveId,'w2400'):realImg.src;
+    im.src=imageKey?imageKeyUrl(imageKey):(driveId?driveImageUrl(driveId,'w2400'):realImg.src);
     im.style.cssText='width:100%;height:100%;object-fit:contain;display:block;border-radius:0';
     lbImg.appendChild(im);
   } else {
@@ -1532,7 +1533,7 @@ async function submitUpload(){
       for(let i=0;i<pendingFiles.length;i++){
         const file=pendingFiles[i];
         const t=pendingFiles.length>1?title+' '+(i+1):title;
-        setUploadProgress(15+Math.round(65*(i/pendingFiles.length)),'Uploading to Google Drive... '+(i+1)+'/'+pendingFiles.length);
+        setUploadProgress(15+Math.round(65*(i/pendingFiles.length)),'Uploading... '+(i+1)+'/'+pendingFiles.length);
         const fd=new FormData();
         fd.append('title',t);
         fd.append('description',desc);
@@ -1582,7 +1583,10 @@ const CAT_COLORS={
   other:'linear-gradient(135deg,#F8F9FA,#EEE8DF)',
 };
 
-/* ── Google Drive + D1 helpers ── */
+/* ── Image URL helpers (R2 via /api/images, Google Drive fallback) ── */
+function imageKeyUrl(key){
+  return '/api/images/'+String(key).split('/').map(encodeURIComponent).join('/');
+}
 function driveImageUrl(fileId,size){
   return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(fileId)+'&sz='+(size||'w1600');
 }
@@ -1607,6 +1611,7 @@ function addSketchToGallery(sk,prepend){
   const date=sk.date||'';
   const tags=Array.isArray(sk.tags)?sk.tags.join(','):(sk.tags||'');
   const driveId=sk.driveFileId||sk.drive_file_id||'';
+  const imageKey=sk.imageKey||sk.image_key||'';
   const emoji=sk.emoji||'🎨';
   const featured=sk.featured||'';
   const likes=sk.likes!=null?sk.likes:0;
@@ -1619,9 +1624,10 @@ function addSketchToGallery(sk,prepend){
   card.dataset.date=date;
   card.dataset.uploaded='true';
   if(sk.id!=null) card.dataset.id=sk.id;
+  if(imageKey) card.dataset.imageKey=imageKey;
   if(driveId) card.dataset.driveFileId=driveId;
   const bg=CAT_COLORS[cat]||CAT_COLORS.other;
-  const imgUrl=driveId?driveImageUrl(driveId):(sk.dataUrl||'');
+  const imgUrl=imageKey?imageKeyUrl(imageKey):(driveId?driveImageUrl(driveId):(sk.dataUrl||''));
   const displayDate=fmtSketchDate(date);
   card.innerHTML=
     (featured?'<div class="sk-featured" style="background:linear-gradient(135deg,#A855F7,#4D96FF)">'+escHtml(featured)+'</div>':'')+

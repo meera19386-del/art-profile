@@ -1,19 +1,14 @@
-// Cloudflare Pages Functions API for sketch metadata (D1) + Google Drive images.
+// Cloudflare Pages Functions API for sketch metadata (D1) + images (R2).
 // Routes:
 //   GET  /api/sketches  -> list sketch metadata from D1
-//   POST /api/sketches  -> multipart/form-data (image file) uploads to Google Drive,
-//                          or JSON with { driveUrl | driveFileId } saves a Drive link.
+//   POST /api/sketches  -> multipart/form-data (image file) stores the image in R2
+//                          and metadata in D1; or JSON with { driveUrl } saves a
+//                          Google Drive link's metadata in D1.
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
-}
-
-function b64url(bytes) {
-  let str = "";
-  for (const b of bytes) str += String.fromCharCode(b);
-  return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 function parseDriveId(input) {
@@ -41,6 +36,7 @@ function rowToSketch(row) {
     medium: row.medium,
     tags: row.tags,
     date: row.date,
+    imageKey: row.image_key || null,
     driveFileId: row.drive_file_id || null,
     emoji: row.emoji || "🎨",
     featured: row.featured || "",
@@ -66,136 +62,45 @@ function normalizeTags(tags) {
     .slice(0, 300);
 }
 
-// ── Google Drive service-account auth (JWT → OAuth token) ──
-async function getGoogleAccessToken(env) {
-  const email = env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const rawKey = env.GOOGLE_PRIVATE_KEY;
-  if (!email || !rawKey) {
+const EXT_BY_TYPE = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/svg+xml": "svg",
+};
+
+async function storeInR2(env, file, title) {
+  if (!env.IMAGES) {
     const err = new Error(
-      "Google Drive uploads are not configured on the server. Add the GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_PRIVATE_KEY secrets, or paste a Google Drive share link instead."
+      "R2 storage is not configured on the server. Bind the IMAGES R2 bucket to the Pages project."
     );
     err.status = 503;
     throw err;
   }
-  const key = rawKey.replace(/\\n/g, "\n");
-  const now = Math.floor(Date.now() / 1000);
-  const enc = (obj) => b64url(new TextEncoder().encode(JSON.stringify(obj)));
-  const unsigned =
-    enc({ alg: "RS256", typ: "JWT" }) +
-    "." +
-    enc({
-      iss: email,
-      scope: "https://www.googleapis.com/auth/drive",
-      aud: "https://oauth2.googleapis.com/token",
-      iat: now,
-      exp: now + 3600,
-    });
-
-  const pem = key
-    .replace(/-----BEGIN PRIVATE KEY-----/, "")
-    .replace(/-----END PRIVATE KEY-----/, "")
-    .replace(/\s+/g, "");
-  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
-  const cryptoKey = await crypto.subtle.importKey(
-    "pkcs8",
-    der,
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const sig = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    cryptoKey,
-    new TextEncoder().encode(unsigned)
-  );
-  const jwt = unsigned + "." + b64url(new Uint8Array(sig));
-
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: jwt,
-    }),
+  const type = file.type || "application/octet-stream";
+  let ext = EXT_BY_TYPE[type];
+  if (!ext) {
+    const name = file.name || "";
+    const m = name.match(/\.([A-Za-z0-9]{1,8})$/);
+    ext = m ? m[1].toLowerCase() : "bin";
+  }
+  const key = `sketches/${crypto.randomUUID()}.${ext}`;
+  await env.IMAGES.put(key, await file.arrayBuffer(), {
+    httpMetadata: {
+      contentType: type,
+      cacheControl: "public, max-age=604800, immutable",
+    },
+    customMetadata: { title: (title || "").slice(0, 120) },
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.access_token) {
-    const err = new Error(
-      "Google authentication failed: " +
-        (data.error_description || data.error || res.statusText)
-    );
-    err.status = 502;
-    throw err;
-  }
-  return data.access_token;
-}
-
-async function uploadToDrive(env, file, title) {
-  const token = await getGoogleAccessToken(env);
-  const boundary = "----yositha" + crypto.randomUUID().replace(/-/g, "");
-  const meta = {
-    name: (title || file.name || "sketch").replace(/[\\/:*?"<>|]/g, "_"),
-  };
-  if (env.GOOGLE_DRIVE_FOLDER_ID) meta.parents = [env.GOOGLE_DRIVE_FOLDER_ID];
-
-  const enc = new TextEncoder();
-  const head = enc.encode(
-    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: ${file.type || "application/octet-stream"}\r\n\r\n`
-  );
-  const body = new Uint8Array(await file.arrayBuffer());
-  const tail = enc.encode(`\r\n--${boundary}--`);
-  const payload = new Uint8Array(head.length + body.length + tail.length);
-  payload.set(head, 0);
-  payload.set(body, head.length);
-  payload.set(tail, head.length + body.length);
-
-  const uploadRes = await fetch(
-    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "content-type": `multipart/related; boundary=${boundary}`,
-      },
-      body: payload,
-    }
-  );
-  const uploaded = await uploadRes.json().catch(() => ({}));
-  if (!uploadRes.ok || !uploaded.id) {
-    const err = new Error(
-      "Google Drive upload failed: " +
-        (uploaded.error?.message || uploadRes.statusText)
-    );
-    err.status = 502;
-    throw err;
-  }
-
-  // Make the image readable by anyone with the link so the site can display it
-  try {
-    await fetch(
-      `https://www.googleapis.com/drive/v3/files/${uploaded.id}/permissions?supportsAllDrives=true`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ role: "reader", type: "anyone" }),
-      }
-    );
-  } catch (e) {
-    // Non-fatal: image may still load if the Drive/folder is already public
-    console.warn("Could not make Drive file public:", e);
-  }
-
-  return uploaded.id;
+  return key;
 }
 
 export async function onRequestGet({ env }) {
   if (!env.DB) return json({ error: "D1 database is not bound" }, 500);
   try {
     const { results } = await env.DB.prepare(
-      "SELECT id, title, description, category, medium, tags, date, drive_file_id, emoji, featured, likes, size_class, created_at FROM sketches ORDER BY id DESC"
+      "SELECT id, title, description, category, medium, tags, date, image_key, drive_file_id, emoji, featured, likes, size_class, created_at FROM sketches ORDER BY id DESC"
     ).all();
     return json({ sketches: (results || []).map(rowToSketch) });
   } catch (e) {
@@ -210,11 +115,11 @@ export async function onRequestPost({ request, env }) {
     const contentType = request.headers.get("content-type") || "";
     let fields = {};
     let driveFileId = null;
-    let file = null;
+    let imageKey = null;
 
     if (contentType.includes("multipart/form-data")) {
       const form = await request.formData();
-      file = form.get("file");
+      const file = form.get("file");
       for (const key of [
         "title",
         "description",
@@ -246,7 +151,7 @@ export async function onRequestPost({ request, env }) {
       if (file.type && !allowed.includes(file.type)) {
         return json({ error: "Only JPG, PNG, WEBP, GIF or SVG images are allowed" }, 400);
       }
-      driveFileId = await uploadToDrive(env, file, fields.title);
+      imageKey = await storeInR2(env, file, fields.title);
     } else {
       const body = await request.json().catch(() => null);
       if (!body || typeof body !== "object") {
@@ -272,9 +177,7 @@ export async function onRequestPost({ request, env }) {
       .trim()
       .toLowerCase()
       .slice(0, 40) || "other";
-    const description = String(
-      fields.description ?? fields.desc ?? ""
-    )
+    const description = String(fields.description ?? fields.desc ?? "")
       .trim()
       .slice(0, 1000);
     const medium = String(fields.medium || "").trim().slice(0, 60);
@@ -285,27 +188,38 @@ export async function onRequestPost({ request, env }) {
     const emoji = String(fields.emoji || "🎨").slice(0, 8);
     const featured = String(fields.featured || "").slice(0, 40);
 
-    if (!title) return json({ error: "Title is required" }, 400);
+    if (!title) {
+      if (imageKey && env.IMAGES) await env.IMAGES.delete(imageKey).catch(() => {});
+      return json({ error: "Title is required" }, 400);
+    }
 
-    const inserted = await env.DB.prepare(
-      "INSERT INTO sketches (title, description, category, medium, tags, date, drive_file_id, emoji, featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    )
-      .bind(
-        title,
-        description,
-        category,
-        medium,
-        tags,
-        date,
-        driveFileId,
-        emoji,
-        featured
+    let inserted;
+    try {
+      inserted = await env.DB.prepare(
+        "INSERT INTO sketches (title, description, category, medium, tags, date, image_key, drive_file_id, emoji, featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
       )
-      .run();
+        .bind(
+          title,
+          description,
+          category,
+          medium,
+          tags,
+          date,
+          imageKey,
+          driveFileId,
+          emoji,
+          featured
+        )
+        .run();
+    } catch (dbErr) {
+      // Don't leave an orphaned image in R2 if the DB insert failed
+      if (imageKey && env.IMAGES) await env.IMAGES.delete(imageKey).catch(() => {});
+      throw dbErr;
+    }
 
     const id = inserted.meta?.last_row_id;
     const row = await env.DB.prepare(
-      "SELECT id, title, description, category, medium, tags, date, drive_file_id, emoji, featured, likes, size_class, created_at FROM sketches WHERE id = ?"
+      "SELECT id, title, description, category, medium, tags, date, image_key, drive_file_id, emoji, featured, likes, size_class, created_at FROM sketches WHERE id = ?"
     )
       .bind(id)
       .first();

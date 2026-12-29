@@ -9,11 +9,12 @@ art-profile/
 ├── index.html              ← Main portfolio page
 ├── yoshita.jpg             ← Profile photo (add your own photo here)
 ├── sketches/               ← Local sketch assets
-├── functions/api/sketches.js ← Cloudflare Pages Functions API (D1 + Google Drive)
-├── db/schema.sql           ← Cloudflare D1 table schema
-├── db/seed.sql             ← Original gallery metadata
-├── scripts/build.mjs       ← Copies site into dist/ for Cloudflare Pages
-├── wrangler.toml           ← Pages + D1 binding config
+├── functions/api/sketches.js   ← Pages Functions API (D1 metadata + R2 uploads)
+├── functions/api/images/[[key]].js ← Serves sketch images from R2
+├── db/schema.sql               ← Cloudflare D1 table schema
+├── db/seed.sql                 ← Original gallery metadata
+├── scripts/build.mjs           ← Copies site into dist/ for Cloudflare Pages
+├── wrangler.toml               ← Pages + D1 + R2 binding config
 ├── package.json
 └── README.md
 ```
@@ -27,31 +28,19 @@ art-profile/
    ```
    Remove the `<!-- -->` to activate it.
 
-3. **Sketch images live on Google Drive, metadata lives in Cloudflare D1**
+3. **Sketch files are stored in Cloudflare R2, metadata in Cloudflare D1**
    - The gallery loads metadata from `GET /api/sketches` (stored in D1).
-   - Each sketch has a Google Drive file ID; images are shown via `https://drive.google.com/thumbnail?id=FILE_ID&sz=w1600`.
-   - The sketch image must be shared in Google Drive as **“Anyone with the link”**.
+   - Each uploaded sketch has an `image_key`; files are served from the R2 bucket `yositha-art-images` via `/api/images/<key>`.
+   - Rows can still optionally store a Google Drive file ID (`drive_file_id`); those images use `https://drive.google.com/thumbnail?id=FILE_ID&sz=w1600`.
 
 4. **Upload from the page** — click **➕ Upload New Sketch** in the gallery.
-   - **Drop an image file**: the Function uploads it to Google Drive and saves its metadata in D1.
+   - **Drop an image file**: the Function stores it in R2 (`sketches/<uuid>.<ext>`) and saves metadata in D1.
    - **Or paste a Google Drive share link**: metadata is saved in D1 and the Drive image is linked directly.
    - Fills in: Title, Description, Tags, Date, Category, Medium — saved to D1 (shared across all visitors).
 
-### Google Drive uploads (file drop) — one-time setup
+### R2 storage
 
-To let the site upload files to Google Drive from the page, create a Google Cloud service account:
-
-1. In [Google Cloud Console](https://console.cloud.google.com/): enable **Google Drive API**, create a **Service Account**, and download a JSON key.
-2. In Google Drive, create a folder and share it with the service account email as **Editor**. Copy the folder ID from its URL (`https://drive.google.com/drive/folders/FOLDER_ID`).
-3. Set these secrets on the Cloudflare Pages project (`yositha-art`):
-   ```bash
-   npx wrangler pages secret put GOOGLE_SERVICE_ACCOUNT_EMAIL --project-name=yositha-art
-   npx wrangler pages secret put GOOGLE_PRIVATE_KEY --project-name=yositha-art
-   npx wrangler pages secret put GOOGLE_DRIVE_FOLDER_ID --project-name=yositha-art
-   ```
-   `GOOGLE_PRIVATE_KEY` is the `private_key` value from the JSON key.
-
-Without these secrets, uploading a file shows a clear error — pasting a public Drive link still works.
+The R2 bucket is `yositha-art-images`, bound as `IMAGES` in `wrangler.toml`. R2 must be enabled on the Cloudflare account (Dashboard → R2 Object Storage). If the bucket is missing, uploading a file returns a clear 503 error; pasting a public Drive link still works.
 
 ### Database (Cloudflare D1)
 
@@ -94,9 +83,9 @@ npm run deploy     # builds dist/ and uploads it with Wrangler
 
 | Piece | Where |
 |---|---|
-| Sketch images | Google Drive (file ID stored in D1 `sketches.drive_file_id`) |
+| Sketch images | Cloudflare R2 bucket `yositha-art-images` (key stored in D1 `sketches.image_key`; optional Google Drive fallback via `drive_file_id`) |
 | Sketch metadata | Cloudflare D1 database `yositha-art-db` |
-| API | Cloudflare Pages Functions — `GET/POST /api/sketches` |
+| API | Cloudflare Pages Functions — `GET/POST /api/sketches`, `GET /api/images/<key>` |
 | Frontend | `index.html` fetches `/api/sketches` on load |
 
 ---

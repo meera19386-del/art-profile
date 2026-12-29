@@ -18,12 +18,12 @@ Static single-page portfolio site for Yositha (a young sketch artist). There is 
 - **Gallery:** `#sketch-grid` holds `.sketch-card` elements. Each card carries its content in `data-title`, `data-desc`, `data-tags` (comma-separated), `data-date`, `data-cat` attributes; `openLightbox(card)` reads these, and `filterGallery(cat, btn)` filters on `data-cat`. When adding or editing a card, keep these data attributes in sync with the visible text. Placeholder art is an emoji in `.sk-img`; real images replace it with `<img src="sketches/...">`.
 - **Reveal/skill animations:** `IntersectionObserver`s (`rObs`, `sbObs`) trigger on `[data-reveal]` elements and animate `.skill-fill` bars to their `data-width` (starting at inline `width:0%`).
 
-## Data: Cloudflare D1 + Google Drive
+## Data: Cloudflare D1 + R2 (Google Drive optional)
 
 - **Metadata** lives in Cloudflare D1 database `yositha-art-db` (binding `DB`), table `sketches` (schema `db/schema.sql`, seed `db/seed.sql` with the 8 original sketches, ids 1–8 ordered so `id DESC` = display order).
-- **API:** Pages Functions in `functions/api/sketches.js` — `GET /api/sketches` lists rows; `POST /api/sketches` accepts either `multipart/form-data` (image file, uploaded to Google Drive via service-account JWT) or JSON `{driveUrl|driveFileId, ...}` (saves a public Drive link). Rows store `drive_file_id`; frontend displays `https://drive.google.com/thumbnail?id=<id>&sz=w1600`.
-- **Google secrets:** `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, optional `GOOGLE_DRIVE_FOLDER_ID` (set via `wrangler pages secret put`). Without them, file-upload POST returns 503; Drive-link POST still works.
-- **Frontend:** `loadFromDatabase()` fetches `/api/sketches` and replaces the static fallback cards in `#sketch-grid`; `addSketchToGallery(sk, prepend)` renders cards (Drive `<img>` over an emoji fallback span, `onerror` hides broken images). Static HTML cards remain only as an offline/`file://` fallback when the API is unreachable.
+- **Images** are stored in Cloudflare R2 bucket `yositha-art-images` (binding `IMAGES`) under keys `sketches/<uuid>.<ext>`; the D1 row stores `image_key`. `functions/api/images/[[key]].js` streams objects from R2 at `/api/images/<key>`. The bucket must exist and R2 must be enabled on the account, otherwise file-upload POST returns 503.
+- **API:** Pages Functions in `functions/api/sketches.js` — `GET /api/sketches` lists rows; `POST /api/sketches` accepts either `multipart/form-data` (image file → R2 + metadata in D1) or JSON `{driveUrl|driveFileId, ...}` (saves a public Google Drive link in `drive_file_id`). Frontend uses `imageKey` (R2 via `/api/images/...`) first, then `driveFileId` (`https://drive.google.com/thumbnail?id=<id>&sz=w1600`), then emoji fallback.
+- **Frontend:** `loadFromDatabase()` fetches `/api/sketches` and replaces the static fallback cards in `#sketch-grid`; `addSketchToGallery(sk, prepend)` renders cards (image `<img>` over an emoji fallback span, `onerror` hides broken images). Static HTML cards remain only as an offline/`file://` fallback when the API is unreachable.
 - `size_class` preserves masonry variants (`sk-tall`, `sk-big`, `sk-wide`); `featured` holds badge text; `likes` is display-only.
 
 ## Assets
