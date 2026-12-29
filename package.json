@@ -1,0 +1,14 @@
+{
+  "name": "yositha-art",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Yositha's Art Studio — static portfolio hosted on Cloudflare Pages",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "deploy": "node scripts/build.mjs && wrangler pages deploy dist --project-name=yositha-art --branch=main",
+    "preview": "node scripts/build.mjs && wrangler pages dev dist"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

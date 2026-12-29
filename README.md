@@ -46,17 +46,23 @@ yoshita-profile/
    - Saves to browser storage (localStorage)
    - Upgrade to Cloudflare R2 or Google Drive API for cloud storage
 
-## ☁️ Deploy Online (Free)
+## ☁️ Deploy Online (Cloudflare Pages)
 
-**Cloudflare Pages:**
-1. Go to [dash.cloudflare.com](https://dash.cloudflare.com) → Workers & Pages → Create → Pages
-2. Upload assets → drag this whole folder → Deploy
-3. Get a free URL like `yoshita-art.pages.dev`
+The site is deployed to Cloudflare Pages as project **`yositha-art`** → https://yositha-art.pages.dev
 
-**GitHub Pages:**
-1. Push this folder to a GitHub repo
-2. Settings → Pages → Deploy from branch `main`
-3. Get a free URL like `username.github.io/yoshita-profile`
+**Manual deploy (from this folder):**
+```bash
+npm install        # first time only
+npm run deploy     # builds dist/ and uploads it with Wrangler
+```
+`npm run deploy` requires a one-time login: `npx wrangler login`.
+
+**Automatic deploy on push (GitHub Actions):**
+`.github/workflows/deploy.yml` builds and deploys on every push to `main`. Add two repository secrets under Settings → Secrets and variables → Actions:
+- `CLOUDFLARE_API_TOKEN` — API token with **Cloudflare Pages: Edit** permission
+- `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account ID
+
+**How it works:** `scripts/build.mjs` copies `index.html`, `sketches/` and `yoshita.jpg` (if present) into `dist/` and writes Cloudflare `_headers`. `dist/` is generated and git-ignored — edit files in the project root only.
 
 ## 🎨 Customise
 

@@ -4,10 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Static single-page portfolio site for Yositha (a young sketch artist). There is no build system, package manager, linter, or test suite — the whole site is one hand-written file, `index.html` (~1,470 lines: inline `<style>` → HTML → inline `<script>`). Not a git repository.
+Static single-page portfolio site for Yositha (a young sketch artist). There is no application build step, linter, or test suite — the whole site is one hand-written file, `index.html` (~1,470 lines: inline `<style>` → HTML → inline `<script>`).
 
-- **Run:** open `index.html` directly in a browser (or any static server). No commands to build/test.
-- **Deploy:** upload the folder as-is to Cloudflare Pages or GitHub Pages (see `README.md`).
+- **Run:** open `index.html` directly in a browser (or any static server).
+- **Deploy:** hosted on Cloudflare Pages (project `yositha-art`). `scripts/build.mjs` copies `index.html`, `sketches/` and `yoshita.jpg` into `dist/` and writes `_headers`; deploy with `npm run deploy` (Wrangler) or automatically via `.github/workflows/deploy.yml` on push to `main`. Never edit `dist/` directly — it is generated and git-ignored.
 - Only external dependency is Google Fonts (Fredoka, Nunito, Caveat) via `<link>`.
 
 ## Structure of `index.html`
