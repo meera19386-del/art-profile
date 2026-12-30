@@ -15,7 +15,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 // Files and folders that make up the site
-const entries = ["index.html", "sketches", "crochet", "yoshita.jpg"];
+const entries = ["index.html", "logo.svg", "sketches", "crochet", "yoshita.jpg"];
 
 for (const entry of entries) {
   const src = resolve(root, entry);
