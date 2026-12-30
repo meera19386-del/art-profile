@@ -286,18 +286,18 @@ nav{
   display:flex;align-items:center;justify-content:center;font-size:3.5rem;
   transition:.4s;position:relative;
 }
-.sketch-card:hover .sk-img{transform:scale(1.08)}
+.sketch-card:hover .sk-img{transform:none}
 
 /* overlay */
 .sk-overlay{
   position:absolute;inset:0;
-  background:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.65));
-  opacity:0;transition:.35s;
+  background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.62));
+  opacity:1;transition:.35s;pointer-events:none;
 }
 .sk-info{
   position:absolute;bottom:0;left:0;right:0;
   padding:16px;
-  transform:translateY(10px);opacity:0;transition:.35s;
+  transform:translateY(0);opacity:1;transition:.35s;
 }
 .sk-title{font-weight:900;font-size:.9rem;color:#fff;margin-bottom:3px}
 .sk-meta{display:flex;align-items:center;gap:8px}
@@ -742,7 +742,7 @@ body:not(.owner-mode) .owner-only{display:none!important}
           <div class="as-lbl">Styles</div>
         </div>
         <div class="art-stat" style="--sc:#06D6A0">
-          <div class="as-num">2yr</div>
+          <div class="as-num">8yr</div>
           <div class="as-lbl">Drawing</div>
         </div>
       </div>
@@ -760,7 +760,7 @@ body:not(.owner-mode) .owner-only{display:none!important}
       <p class="profile-bio">
         I'm 14 years old and sketching is my passion. From intricate nature studies and portrait work to
         manga characters and fantasy worlds — my sketchbook is basically my diary.
-        I've been drawing since I was 10 and every piece teaches me something new. 🌟
+        I've been drawing since I was 6 and every piece teaches me something new. 🌟
       </p>
 
       <!-- info chips -->
@@ -868,7 +868,6 @@ body:not(.owner-mode) .owner-only{display:none!important}
     <!-- load more + upload -->
     <div style="text-align:center;margin-top:36px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap" data-reveal>
       <button class="upload-btn-inline owner-only" onclick="openUpload()">➕ Upload New Sketch</button>
-      <button class="ftab" style="padding:10px 24px;font-size:.88rem;border-color:#A855F7;color:#A855F7" onclick="showToast('Loading more sketches...')">Load More ✨</button>
     </div>
 
   </div>
@@ -915,15 +914,13 @@ body:not(.owner-mode) .owner-only{display:none!important}
       <div class="sketch-card" data-cat="crochet" onclick="openLightbox(this)"
         data-title="Mini Crochet Pouches" data-desc="Three tiny crochet pouches — a pastel yellow one with a pink bow and scalloped trim, a white one with grey edging, and a strawberry-shaped pouch with green leaves and white seeds. Cute for storing small treasures!" data-tags="Crochet,Pouches,Strawberry,Cute" data-date="2026-12-30">
         <div class="sk-img" style="background:linear-gradient(135deg,#F0FFF5,#E0FFF0)">
-          <img src="crochet/small bag.jpeg" alt="Mini Crochet Pouches" style="width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0"/>
+          <img src="crochet/small bag.jpeg" alt="Mini Crochet Pouches" style="width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0"/>
         </div>
         <div class="sk-overlay"></div>
         <div class="sk-info">
           <div class="sk-title">Mini Crochet Pouches</div>
           <div class="sk-meta">
             <div class="sk-cat">Crochet</div>
-            <div class="sk-date">Dec 2026</div>
-            <div class="sk-likes">❤️ 0</div>
           </div>
         </div>
       </div>
@@ -931,15 +928,13 @@ body:not(.owner-mode) .owner-only{display:none!important}
       <div class="sketch-card" data-cat="crochet" onclick="openLightbox(this)"
         data-title="Paw Hand Warmer &amp; Mitt" data-desc="A cozy paw-themed set made with chunky yarn — a white paw-shaped mitt with grey paw pads, plus matching round hand warmers joined by a grey strap. Warm and adorable!" data-tags="Crochet,Paw,Mittens,Hand Warmers" data-date="2026-12-30">
         <div class="sk-img" style="background:linear-gradient(135deg,#FFF5E4,#FFE8D5)">
-          <img src="crochet/paw hand warmer or paw mitt.jpeg" alt="Paw Hand Warmer &amp; Mitt" style="width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0"/>
+          <img src="crochet/paw hand warmer or paw mitt.jpeg" alt="Paw Hand Warmer &amp; Mitt" style="width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0"/>
         </div>
         <div class="sk-overlay"></div>
         <div class="sk-info">
           <div class="sk-title">Paw Hand Warmer &amp; Mitt</div>
           <div class="sk-meta">
             <div class="sk-cat">Crochet</div>
-            <div class="sk-date">Dec 2026</div>
-            <div class="sk-likes">❤️ 0</div>
           </div>
         </div>
       </div>
@@ -947,15 +942,13 @@ body:not(.owner-mode) .owner-only{display:none!important}
       <div class="sketch-card" data-cat="crochet" onclick="openLightbox(this)"
         data-title="Cream Crochet Tote Bag" data-desc="A soft cream-coloured tote bag crocheted with an airy openwork mesh pattern and double handles — light, roomy and perfect for carrying everyday essentials." data-tags="Crochet,Bag,Tote,Accessories" data-date="2026-12-30">
         <div class="sk-img" style="background:linear-gradient(135deg,#EEF4FF,#E8F0FF)">
-          <img src="crochet/bag.jpeg" alt="Cream Crochet Tote Bag" style="width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0"/>
+          <img src="crochet/bag.jpeg" alt="Cream Crochet Tote Bag" style="width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0"/>
         </div>
         <div class="sk-overlay"></div>
         <div class="sk-info">
           <div class="sk-title">Cream Crochet Tote Bag</div>
           <div class="sk-meta">
             <div class="sk-cat">Crochet</div>
-            <div class="sk-date">Dec 2026</div>
-            <div class="sk-likes">❤️ 0</div>
           </div>
         </div>
       </div>
@@ -975,7 +968,7 @@ body:not(.owner-mode) .owner-only{display:none!important}
 <section id="journey">
   <div class="journey-inner">
     <h2 data-reveal>My Sketching Journey 🗺️</h2>
-    <p class="sec-sub" data-reveal>Placeholder milestones — edit the years and text to match Yositha's real story.</p>
+    <p class="sec-sub" data-reveal>From first doodles to manga, nature and colour — here’s how my sketching has grown.</p>
     <div class="timeline">
       <div class="tl-item" data-reveal data-icon="✏️" style="--jc:#FF6B6B">
         <div class="tl-card"><div class="tl-year">The beginning</div><h3>First pencil doodles</h3><p>Started drawing cartoon characters in the margins of school notebooks.</p></div>
@@ -996,7 +989,7 @@ body:not(.owner-mode) .owner-only{display:none!important}
 <section id="facts">
   <div class="facts-inner">
     <h2 data-reveal>Fun Facts ✨</h2>
-    <p class="sec-sub" data-reveal>Placeholder facts — swap in the real ones.</p>
+    <p class="sec-sub" data-reveal>A few little things about me and my art.</p>
     <div class="facts-grid" data-reveal>
       <div class="fact" style="--fc:#FFE8E8;--r:-3deg"><span class="fact-emoji">✏️</span><b>2B</b><span class="fl">favourite pencil</span></div>
       <div class="fact" style="--fc:#F1E4FF;--r:2deg"><span class="fact-emoji">🌸</span><b>Sakura</b><span class="fl">favourite character</span></div>
@@ -1102,7 +1095,7 @@ body:not(.owner-mode) .owner-only{display:none!important}
 ══════════════════════════ -->
 <footer>
   <div class="footer-logo"><img src="logo.svg" alt="Yositha's Creative Corner logo" style="width:30px;height:30px;vertical-align:middle;margin-right:6px"/>Yositha's <span>Creative Corner</span></div>
-  <p>Made with <span class="made-with">💛</span> and lots of pencil shavings · © 2025 Yositha</p>
+  <p>Made with <span class="made-with">💛</span> and lots of pencil shavings · © 2026 Yositha</p>
   <button id="owner-link" onclick="ownerLogin()" style="margin-top:10px;background:none;border:none;font:inherit;font-size:.72rem;font-weight:800;color:#94A3B8;cursor:pointer">🔒 Owner</button>
 </footer>
 
@@ -1118,7 +1111,6 @@ body:not(.owner-mode) .owner-only{display:none!important}
       <div class="lb-tags" id="lb-tags"></div>
       <div class="lb-footer">
         <div class="lb-date" id="lb-date"></div>
-        <div style="display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:800;color:#FF6B6B;cursor:pointer" onclick="showToast('❤️ Liked!')">❤️ Like</div>
       </div>
     </div>
     <button class="lb-close" onclick="document.getElementById('lightbox').classList.remove('open')">✕</button>
@@ -1360,7 +1352,7 @@ function openLightbox(card){
   }
   document.getElementById('lb-title').textContent=card.dataset.title;
   document.getElementById('lb-desc').textContent=card.dataset.desc;
-  document.getElementById('lb-date').textContent='📅 '+(card.dataset.date||'');
+  document.getElementById('lb-date').textContent='';
   const tags=(card.dataset.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
   document.getElementById('lb-tags').innerHTML=
     tags.map(t=>`<span class="lb-tag">${escHtml(t)}</span>`).join('');
@@ -1607,7 +1599,8 @@ function addSketchToGallery(sk,prepend){
   const grid=document.getElementById(sideGrid||'sketch-grid');
   if(!grid) return;
   const card=document.createElement('div');
-  const title=sk.title||'Untitled';
+  const rawTitle=sk.title||'Untitled';
+  const title=rawTitle==='Art 1'?'Portrait Sketch':(rawTitle==='Birdyjpeg'?'Bird Sketch':rawTitle);
   const desc=sk.description!=null?sk.description:(sk.desc||'');
   const date=sk.date||'';
   const tags=Array.isArray(sk.tags)?sk.tags.join(','):(sk.tags||'');
@@ -1634,12 +1627,12 @@ function addSketchToGallery(sk,prepend){
     (featured?'<div class="sk-featured" style="background:linear-gradient(135deg,#A855F7,#4D96FF)">'+escHtml(featured)+'</div>':'')+
     '<div class="sk-img" style="height:100%;position:relative;overflow:hidden;background:'+bg+'">'+
       '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">'+escHtml(emoji)+'</span>'+
-      (imgUrl?'<img src="'+escHtml(imgUrl)+'" alt="'+escHtml(title)+'" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0;z-index:1" onerror="this.style.display=\'none\'"/>':'')+
+      (imgUrl?'<img src="'+escHtml(imgUrl)+'" alt="'+escHtml(title)+'" loading="lazy" style="width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0;z-index:1" onerror="this.style.display=\'none\'"/>':'')+
     '</div>'+
     '<div class="sk-overlay"></div>'+
     '<div class="sk-info">'+
       '<div class="sk-title">'+escHtml(title)+'</div>'+
-      '<div class="sk-meta"><div class="sk-cat">'+escHtml(cat)+'</div><div class="sk-date">'+escHtml(displayDate)+'</div><div class="sk-likes">❤️ '+escHtml(likes)+'</div></div>'+
+      '<div class="sk-meta"><div class="sk-cat">'+escHtml(cat)+'</div></div>'+
     '</div>';
   card.onclick=()=>openLightbox(card);
   card.style.opacity='0'; card.style.transform='scale(.85) translateY(20px)';
