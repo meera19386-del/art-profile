@@ -11,19 +11,16 @@ VALUES
   (7, 'Sleeping Fox', 'A little fox curled up under autumn leaves. I love how fluffy his tail came out! Used hatching for the fur texture.', 'animals', 'Pencil', 'Animals,Pencil,Nature', '2024-11-01', NULL, '🦊', '', 18, ''),
   (8, 'Sakura Dreams', 'My favourite manga character — inspired by Cardcaptor Sakura. Drew this with 2B pencil and added flower details around her.', 'manga', 'Pencil', 'Manga,Pencil,Character', '2024-12-01', NULL, '🌸', '⭐ Featured', 24, 'sk-tall');
 
--- Crochet showcase entries (category = 'crochet')
-INSERT INTO sketches (title, description, category, medium, tags, date, emoji, likes)
-SELECT 'Amigurumi Bunny', 'A soft little bunny made with single crochet stitches — my first amigurumi project, and I''m so proud of how it turned out!', 'crochet', 'Crochet', 'Crochet,Amigurumi,Yarn', '2025-01-01', '🐰', 12
-WHERE NOT EXISTS (SELECT 1 FROM sketches WHERE title = 'Amigurumi Bunny' AND category = 'crochet');
+-- Crochet showcase entries (category = 'crochet'). Images are stored in the
+-- Cloudflare KV namespace SKETCH_IMAGES under the listed image_key values.
+INSERT INTO sketches (title, description, category, medium, tags, date, image_key, emoji, likes)
+SELECT 'Cream Crochet Tote Bag', 'A soft cream-coloured tote bag crocheted with an airy openwork mesh pattern and double handles — light, roomy and perfect for carrying everyday essentials.', 'crochet', 'Crochet', 'Crochet,Bag,Tote,Accessories', '2026-12-30', 'sketches/crochet-tote-bag.jpg', '👜', 0
+WHERE NOT EXISTS (SELECT 1 FROM sketches WHERE title = 'Cream Crochet Tote Bag' AND category = 'crochet');
 
-INSERT INTO sketches (title, description, category, medium, tags, date, emoji, likes)
-SELECT 'Granny Square Blanket', 'A cozy blanket made from colourful granny squares. It took a whole month of evenings, but it''s so warm!', 'crochet', 'Crochet', 'Crochet,Blanket,Granny Squares', '2024-11-01', '🧶', 18
-WHERE NOT EXISTS (SELECT 1 FROM sketches WHERE title = 'Granny Square Blanket' AND category = 'crochet');
+INSERT INTO sketches (title, description, category, medium, tags, date, image_key, emoji, likes)
+SELECT 'Paw Hand Warmer & Mitt', 'A cozy paw-themed set made with chunky yarn — a white paw-shaped mitt with grey paw pads, plus matching round hand warmers joined by a grey strap. Warm and adorable!', 'crochet', 'Crochet', 'Crochet,Paw,Mittens,Hand Warmers', '2026-12-30', 'sketches/paw-hand-warmer.jpg', '🐾', 0
+WHERE NOT EXISTS (SELECT 1 FROM sketches WHERE title = 'Paw Hand Warmer & Mitt' AND category = 'crochet');
 
-INSERT INTO sketches (title, description, category, medium, tags, date, emoji, likes)
-SELECT 'Flower Keychains', 'Tiny crochet flowers turned into keychains — quick, cute and perfect little gifts for friends.', 'crochet', 'Crochet', 'Crochet,Flowers,Accessories', '2025-03-01', '🌸', 9
-WHERE NOT EXISTS (SELECT 1 FROM sketches WHERE title = 'Flower Keychains' AND category = 'crochet');
-
-INSERT INTO sketches (title, description, category, medium, tags, date, emoji, likes)
-SELECT 'Cozy Beanie', 'A warm ribbed beanie in my favourite colours — my go-to project whenever I want something relaxing to make.', 'crochet', 'Crochet', 'Crochet,Beanie,Winter', '2024-12-01', '🧢', 15
-WHERE NOT EXISTS (SELECT 1 FROM sketches WHERE title = 'Cozy Beanie' AND category = 'crochet');
+INSERT INTO sketches (title, description, category, medium, tags, date, image_key, emoji, likes)
+SELECT 'Mini Crochet Pouches', 'Three tiny crochet pouches — a pastel yellow one with a pink bow and scalloped trim, a white one with grey edging, and a strawberry-shaped pouch with green leaves and white seeds. Cute for storing small treasures!', 'crochet', 'Crochet', 'Crochet,Pouches,Strawberry,Cute', '2026-12-30', 'sketches/mini-crochet-pouches.jpg', '🍓', 0
+WHERE NOT EXISTS (SELECT 1 FROM sketches WHERE title = 'Mini Crochet Pouches' AND category = 'crochet');
