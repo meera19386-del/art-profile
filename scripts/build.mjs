@@ -2,9 +2,13 @@
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = resolve(root, "dist");
+
+// Refresh the list of practice sketches before copying
+execFileSync(process.execPath, [resolve(root, "scripts", "practice-manifest.mjs")], { stdio: "inherit" });
 
 // Clean output folder
 rmSync(dist, { recursive: true, force: true });

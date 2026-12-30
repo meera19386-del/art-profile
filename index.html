@@ -229,6 +229,7 @@ nav{
    GALLERY
 ══════════════════════════════════════ */
 #gallery{padding:90px 36px;position:relative;z-index:1;background:#FFFBF4}
+#practice{padding:90px 36px;position:relative;z-index:1;background:#F4F8FF}
 #crochet{padding:90px 36px;position:relative;z-index:1;background:#F7FFF9}
 
 .gallery-header{
@@ -666,7 +667,7 @@ body:not(.owner-mode) .owner-only{display:none!important}
 }
 @media(max-width:600px){
   #profile{padding:80px 20px 48px}
-  #gallery,#crochet,#tools,#connect{padding:60px 20px}
+  #gallery,#practice,#crochet,#tools,#connect{padding:60px 20px}
   .sketch-grid{grid-template-columns:1fr 1fr;grid-auto-rows:160px}
   .sk-big,.sk-wide{grid-column:span 1}
   .tools-grid{grid-template-columns:repeat(2,1fr)}
@@ -689,6 +690,7 @@ body:not(.owner-mode) .owner-only{display:none!important}
   <ul class="nav-links">
     <li><a href="#profile">Profile</a></li>
     <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#practice">Practice</a></li>
     <li><a href="#crochet">Crochet</a></li>
     <li><a href="#journey">Journey</a></li>
     <li><a href="#tools">Tools</a></li>
@@ -984,6 +986,27 @@ body:not(.owner-mode) .owner-only{display:none!important}
       <button class="upload-btn-inline owner-only" onclick="openUpload()">➕ Upload New Sketch</button>
       <button class="ftab" style="padding:10px 24px;font-size:.88rem;border-color:#A855F7;color:#A855F7" onclick="showToast('Loading more sketches...')">Load More ✨</button>
     </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════
+     PRACTICE SKETCHES
+══════════════════════════ -->
+<section id="practice">
+  <div style="max-width:1100px;margin:0 auto">
+
+    <div class="gallery-header" data-reveal>
+      <div class="gh-left">
+        <div class="section-tag" style="background:rgba(77,150,255,.14);color:#2563EB">✏️ Sketchbook</div>
+        <h2>Practice <span style="color:#4D96FF">Sketches</span> ✏️</h2>
+      </div>
+    </div>
+
+    <p class="sec-sub" data-reveal style="margin-top:-20px">Every artist starts with practice! Here are my warm-ups, studies and experiments — not perfect, but I'm getting better every day. 🌱</p>
+
+    <div class="sketch-grid" id="practice-grid" data-reveal></div>
+    <p id="practice-empty" class="sec-sub" style="text-align:center;display:none">New practice sketches are coming soon! ✏️</p>
 
   </div>
 </section>
@@ -1678,6 +1701,7 @@ const CAT_COLORS={
   portrait:'linear-gradient(135deg,#F0FFF5,#E8FFF2)',
   fantasy:'linear-gradient(135deg,#EEF4FF,#E8F0FF)',
   crochet:'linear-gradient(135deg,#F0FFF5,#E0FFF0)',
+  practice:'linear-gradient(135deg,#EEF4FF,#E8F0FF)',
   abstract:'linear-gradient(135deg,#FFF5FB,#F5E8FF)',
   other:'linear-gradient(135deg,#F8F9FA,#EEE8DF)',
 };
@@ -1703,8 +1727,8 @@ function fmtSketchDate(d){
 
 function addSketchToGallery(sk,prepend){
   const cat=sk.category||sk.cat||'other';
-  const isCrochet=cat==='crochet';
-  const grid=document.getElementById(isCrochet?'crochet-grid':'sketch-grid');
+  const sideGrid=cat==='crochet'?'crochet-grid':(cat==='practice'?'practice-grid':'');
+  const grid=document.getElementById(sideGrid||'sketch-grid');
   if(!grid) return;
   const card=document.createElement('div');
   const title=sk.title||'Untitled';
@@ -1750,7 +1774,7 @@ function addSketchToGallery(sk,prepend){
       card.style.opacity='1'; card.style.transform='scale(1) translateY(0)';
     });
   });
-  if(!isCrochet&&activeFilter!=='all'&&activeFilter!==cat) card.style.display='none';
+  if(!sideGrid&&activeFilter!=='all'&&activeFilter!==cat) card.style.display='none';
 }
 
 function updateUploadCount(){
@@ -1761,6 +1785,23 @@ function updateUploadCount(){
   });
   const statEl=document.querySelector('.as-num');
   if(statEl) statEl.textContent=32+extra;
+}
+
+/* ── Practice sketches: every image in sketches/practice/ (listed in manifest.json) ── */
+async function loadPractice(){
+  const grid=document.getElementById('practice-grid');
+  const empty=document.getElementById('practice-empty');
+  let items=[];
+  try{
+    const res=await fetch('sketches/practice/manifest.json',{cache:'no-cache'});
+    if(res.ok) items=await res.json();
+  }catch(e){ console.warn('Could not load practice manifest:',e.message); }
+  items.forEach(it=>addSketchToGallery({
+    category:'practice',title:it.title,date:it.date,emoji:'✏️',likes:0,
+    description:'A practice sketch from my sketchbook.',tags:'Practice',
+    dataUrl:'sketches/practice/'+encodeURIComponent(it.file)
+  },false));
+  if(empty) empty.style.display=items.length?'none':'block';
 }
 
 async function loadFromDatabase(){
@@ -1827,6 +1868,7 @@ async function initOwnerMode(){
 }
 
 loadFromDatabase();
+loadPractice();
 initOwnerMode();
 </script>
 </body>

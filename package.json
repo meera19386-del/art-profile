@@ -4,6 +4,7 @@
   "private": true,
   "description": "Yositha's Art Studio — static portfolio hosted on Cloudflare Pages",
   "scripts": {
+    "dev": "node scripts/practice-manifest.mjs && python3 -m http.server 8765",
     "build": "node scripts/build.mjs",
     "deploy": "node scripts/build.mjs && wrangler pages deploy dist --project-name=yositha-art --branch=main",
     "preview": "node scripts/build.mjs && wrangler pages dev dist",
